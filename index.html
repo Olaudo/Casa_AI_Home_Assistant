@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Casa AI"/>
+<meta name="theme-color" content="#0a0d14"/>
+<link rel="manifest" href="manifest.json"/>
+<title>Casa AI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0d14;--bg2:#111520;--bg3:#161b28;
+  --accent:#5b8ff9;--accent2:#22d3a5;--warn:#f59e0b;--danger:#ef4444;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#e8eaf0;--muted:rgba(232,234,240,0.45);--muted2:rgba(232,234,240,0.25);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'Inter',sans-serif;color:var(--text);display:flex;flex-direction:column}
+
+/* ── APP SHELL ── */
+.app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;width:100%;position:relative}
+
+/* ── HEADER ── */
+.header{
+  padding:calc(var(--safe-top) + 14px) 20px 14px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:0.5px solid var(--border);
+  background:rgba(10,13,20,0.95);
+  backdrop-filter:blur(20px);
+  position:sticky;top:0;z-index:10;
+  flex-shrink:0;
+}
+.header-left{display:flex;align-items:center;gap:10px}
+.logo{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.02em}
+.logo span{color:var(--accent)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:livepulse 2s infinite;flex-shrink:0}
+@keyframes livepulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.8)}}
+.header-right{display:flex;align-items:center;gap:8px}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:0.5px solid var(--border);background:transparent;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:background .15s}
+.icon-btn:hover{background:rgba(255,255,255,0.06)}
+.icon-btn.active{background:rgba(91,143,249,0.15);border-color:rgba(91,143,249,0.3);color:var(--accent)}
+.notif-dot{position:relative}
+.notif-dot::after{content:'';position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--danger);border:1.5px solid var(--bg)}
+
+/* ── ALERT BANNER ── */
+.alert-banner{display:none;align-items:center;gap:10px;padding:10px 16px;background:rgba(239,68,68,0.1);border-bottom:0.5px solid rgba(239,68,68,0.2);font-size:12px;color:#fca5a5;flex-shrink:0}
+.alert-banner.show{display:flex}
+.alert-banner-icon{font-size:14px}
+.alert-banner-close{margin-left:auto;cursor:pointer;opacity:0.6;font-size:16px;line-height:1}
+
+/* ── SCROLL AREA ── */
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ── QUICK STATUS ── */
+.status-bar{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto;scrollbar-width:none}
+.status-bar::-webkit-scrollbar{display:none}
+.stat-chip{display:flex;align-items:center;gap:6px;padding:7px 12px;background:var(--bg2);border:0.5px solid var(--border);border-radius:20px;white-space:nowrap;font-size:12px;color:var(--muted);flex-shrink:0}
+.stat-chip .val{color:var(--text);font-weight:500}
+
+/* ── ROOM TABS ── */
+.room-tabs{display:flex;gap:0;padding:14px 16px 0;overflow-x:auto;scrollbar-width:none}
+.room-tabs::-webkit-scrollbar{display:none}
+.room-tab{padding:7px 14px;border-radius:20px;border:0.5px solid var(--border);background:transparent;color:var(--muted);font-family:'Inter',sans-serif;font-size:13px;cursor:pointer;white-space:nowrap;flex-shrink:0;margin-right:6px;transition:all .15s}
+.room-tab.active{background:rgba(91,143,249,0.15);border-color:rgba(91,143,249,0.35);color:var(--accent)}
+
+/* ── DEVICES ── */
+.devices{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.device-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:16px;padding:14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.device-card::before{content:'';position:absolute;inset:0;background:var(--accent2);opacity:0;transition:opacity .3s;border-radius:16px}
+.device-card:active{transform:scale(0.97)}
+.device-card.on{border-color:rgba(34,211,165,0.25);background:rgba(34,211,165,0.06)}
+.device-card.on::before{opacity:0.03}
+.device-card.unavailable{opacity:0.35;cursor:not-allowed}
+.d-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.d-icon{font-size:22px;line-height:1}
+.d-toggle{width:28px;height:16px;border-radius:8px;background:var(--muted2);position:relative;transition:background .2s;flex-shrink:0}
+.d-toggle::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:white;transition:transform .2s,background .2s}
+.device-card.on .d-toggle{background:var(--accent2)}
+.device-card.on .d-toggle::after{transform:translateX(12px)}
+.d-name{font-size:13px;font-weight:500;margin-bottom:2px;line-height:1.3}
+.d-state{font-size:11px;color:var(--muted)}
+.device-card.on .d-state{color:var(--accent2)}
+.d-slider-wrap{margin-top:8px}
+.d-slider{width:100%;height:3px;accent-color:var(--accent2);cursor:pointer}
+.d-extra{font-size:11px;color:var(--accent);margin-top:5px}
+
+/* ── EMPTY STATE ── */
+.empty-state{grid-column:1/-1;text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+.empty-icon{font-size:36px;margin-bottom:12px;display:block}
+
+/* ── VOICE OVERLAY ── */
+.voice-overlay{display:none;position:fixed;inset:0;z-index:50;background:rgba(10,13,20,0.92);backdrop-filter:blur(16px);flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.voice-overlay.open{display:flex}
+.voice-ring{width:100px;height:100px;border-radius:50%;border:2px solid rgba(91,143,249,0.3);display:flex;align-items:center;justify-content:center;position:relative}
+.voice-ring::before,.voice-ring::after{content:'';position:absolute;border-radius:50%;border:1px solid rgba(91,143,249,0.15);animation:voicewave 1.8s ease-out infinite}
+.voice-ring::before{width:130px;height:130px}
+.voice-ring::after{width:160px;height:160px;animation-delay:.4s}
+.voice-ring.listening::before,.voice-ring.listening::after{animation:voicewaveactive 0.8s ease-in-out infinite alternate}
+@keyframes voicewave{0%{opacity:0.6;transform:scale(0.9)}100%{opacity:0;transform:scale(1.1)}}
+@keyframes voicewaveactive{0%{opacity:0.4;transform:scale(0.95)}100%{opacity:0.8;transform:scale(1.05)}}
+.voice-mic{font-size:36px}
+.voice-label{font-size:15px;color:var(--muted);font-weight:400}
+.voice-transcript{font-size:14px;color:var(--text);min-height:20px;text-align:center;padding:0 40px;font-style:italic}
+.voice-close{position:absolute;top:24px;right:24px;font-size:24px;cursor:pointer;color:var(--muted);background:none;border:none}
+
+/* ── NOTIFICATION PANEL ── */
+.notif-panel{display:none;position:fixed;inset:0;z-index:40;background:rgba(10,13,20,0.85);backdrop-filter:blur(16px)}
+.notif-panel.open{display:block}
+.notif-sheet{position:absolute;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:var(--bg2);border-radius:20px 20px 0 0;border-top:0.5px solid var(--border);padding:0 0 calc(var(--safe-bottom) + 16px);max-height:70vh;display:flex;flex-direction:column}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:12px auto 16px}
+.sheet-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:600;padding:0 20px 12px;border-bottom:0.5px solid var(--border)}
+.notif-list{overflow-y:auto;flex:1}
+.notif-item{display:flex;gap:12px;padding:12px 20px;border-bottom:0.5px solid var(--border);align-items:flex-start}
+.notif-item:last-child{border-bottom:none}
+.notif-color{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.notif-color.warn{background:var(--warn)}
+.notif-color.info{background:var(--accent)}
+.notif-color.danger{background:var(--danger)}
+.notif-color.ok{background:var(--accent2)}
+.notif-body{flex:1}
+.notif-title{font-size:13px;font-weight:500;margin-bottom:2px}
+.notif-desc{font-size:12px;color:var(--muted)}
+.notif-time{font-size:11px;color:var(--muted2);margin-top:2px}
+.notif-empty{padding:32px;text-align:center;color:var(--muted);font-size:13px}
+.clear-btn{margin:12px 20px 0;padding:10px;border-radius:10px;background:rgba(255,255,255,0.04);border:0.5px solid var(--border);color:var(--muted);font-size:13px;cursor:pointer;width:calc(100% - 40px)}
+
+/* ── CHAT BAR ── */
+.chat-bar{
+  padding:10px 16px calc(var(--safe-bottom) + 10px);
+  border-top:0.5px solid var(--border);
+  background:rgba(10,13,20,0.97);
+  backdrop-filter:blur(20px);
+  display:flex;gap:8px;align-items:flex-end;
+  flex-shrink:0;
+}
+.chat-input-wrap{flex:1;background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:2px 4px 2px 14px;display:flex;align-items:center;gap:6px;min-height:42px}
+.chat-input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;padding:8px 0;resize:none;line-height:1.4;max-height:80px}
+.chat-input::placeholder{color:var(--muted)}
+.mic-btn{width:30px;height:30px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;transition:color .15s}
+.mic-btn:hover{color:var(--accent)}
+.send-btn{width:42px;height:42px;border-radius:12px;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s,transform .1s}
+.send-btn:hover{opacity:.88}
+.send-btn:active{transform:scale(.94)}
+.send-btn svg{width:16px;height:16px;fill:white}
+
+/* ── CHAT MESSAGES DRAWER ── */
+.chat-drawer{display:none;position:fixed;inset:0;z-index:35;background:rgba(10,13,20,0.88);backdrop-filter:blur(16px)}
+.chat-drawer.open{display:block}
+.chat-sheet{position:absolute;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:var(--bg2);border-radius:20px 20px 0 0;border-top:0.5px solid var(--border);max-height:65vh;display:flex;flex-direction:column}
+.chat-msgs{overflow-y:auto;flex:1;padding:16px;display:flex;flex-direction:column;gap:10px}
+.chat-msgs::-webkit-scrollbar{display:none}
+.cmsg{display:flex;gap:8px;align-items:flex-start}
+.cmsg-av{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.cmsg.ai .cmsg-av{background:rgba(91,143,249,0.2);color:var(--accent)}
+.cmsg.user .cmsg-av{background:rgba(34,211,165,0.15);color:var(--accent2)}
+.cmsg.user{flex-direction:row-reverse}
+.cmsg-text{font-size:13px;line-height:1.6;max-width:85%;padding:8px 12px;border-radius:12px;background:var(--bg3)}
+.cmsg.user .cmsg-text{background:rgba(91,143,249,0.12);color:var(--muted);text-align:right}
+.thinking{display:flex;gap:4px;align-items:center;padding:2px 0}
+.dt{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite}
+.dt:nth-child(2){animation-delay:.2s}
+.dt:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* ── SETTINGS MODAL ── */
+.modal-bg{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg2);border-radius:20px 20px 0 0;border-top:0.5px solid var(--border);padding:24px 20px calc(var(--safe-bottom) + 24px);width:100%;max-width:480px}
+.modal h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:600;margin-bottom:18px}
+.field{margin-bottom:14px}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:6px}
+.field input{width:100%;background:var(--bg3);border:0.5px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;outline:none}
+.field input:focus{border-color:rgba(91,143,249,0.5)}
+.hint{font-size:11px;color:var(--muted2);margin-top:3px}
+.modal-btns{display:flex;gap:8px;margin-top:18px}
+.mbtn{flex:1;padding:12px;border-radius:12px;font-size:14px;cursor:pointer;border:0.5px solid var(--border);font-family:'Inter',sans-serif;font-weight:500}
+.mbtn-primary{background:var(--accent);color:white;border-color:var(--accent)}
+.mbtn-secondary{background:transparent;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- VOICE OVERLAY -->
+<div class="voice-overlay" id="voiceOverlay">
+  <button class="voice-close" onclick="closeVoice()">✕</button>
+  <div class="voice-ring" id="voiceRing">
+    <div class="voice-mic" id="voiceMic">🎤</div>
+  </div>
+  <div class="voice-label" id="voiceLabel">Tap to speak</div>
+  <div class="voice-transcript" id="voiceTranscript"></div>
+</div>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel" id="notifPanel" onclick="closeNotifPanel(event)">
+  <div class="notif-sheet" id="notifSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Alerts & Notifications</div>
+    <div class="notif-list" id="notifList"></div>
+    <button class="clear-btn" onclick="clearNotifs()">Clear all</button>
+  </div>
+</div>
+
+<!-- CHAT DRAWER -->
+<div class="chat-drawer" id="chatDrawer" onclick="closeChatDrawer(event)">
+  <div class="chat-sheet" id="chatSheet">
+    <div class="sheet-handle" style="cursor:pointer" onclick="closeChatDrawer()"></div>
+    <div class="chat-msgs" id="chatMsgs"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3>⚙️ Settings</h3>
+    <div class="field">
+      <label>Home Assistant URL</label>
+      <input id="haUrl" placeholder="http://homeassistant.local:8123"/>
+      <div class="hint">Your local HA address or Nabu Casa cloud URL</div>
+    </div>
+    <div class="field">
+      <label>HA Long-Lived Access Token</label>
+      <input id="haToken" type="password" placeholder="eyJ..."/>
+    </div>
+    <div class="field">
+      <label>Anthropic API Key</label>
+      <input id="apiKey" type="password" placeholder="sk-ant-..."/>
+      <div class="hint">For AI voice + chat. Get one at console.anthropic.com</div>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="mbtn mbtn-primary" onclick="saveSettings()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <div class="live-dot" id="liveDot" style="background:var(--danger)"></div>
+      <div class="logo">Casa<span>AI</span></div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn notif-dot" id="notifBtn" onclick="openNotifPanel()" title="Alerts">🔔</button>
+      <button class="icon-btn" id="voiceBtn" onclick="openVoice()" title="Voice">🎙️</button>
+      <button class="icon-btn" onclick="openModal()" title="Settings">⚙️</button>
+    </div>
+  </div>
+
+  <div class="alert-banner" id="alertBanner">
+    <span class="alert-banner-icon">⚠️</span>
+    <span id="alertText">Not connected to Home Assistant</span>
+    <span class="alert-banner-close" onclick="dismissAlert()">✕</span>
+  </div>
+
+  <div class="scroll" id="scroll">
+    <div class="status-bar" id="statusBar">
+      <div class="stat-chip">🏠 <span class="val" id="statDevices">—</span> devices</div>
+      <div class="stat-chip">💡 <span class="val" id="statOn">—</span> on</div>
+      <div class="stat-chip">🌡️ <span class="val" id="statTemp">—</span></div>
+      <div class="stat-chip">🔒 <span class="val" id="statLocks">—</span></div>
+    </div>
+
+    <div class="room-tabs" id="roomTabs">
+      <button class="room-tab active" data-room="all" onclick="selectRoom(this,'all','All Devices')">All</button>
+      <button class="room-tab" data-room="living_room" onclick="selectRoom(this,'living_room','Living Room')">Living Room</button>
+      <button class="room-tab" data-room="bedroom" onclick="selectRoom(this,'bedroom','Bedroom')">Bedroom</button>
+      <button class="room-tab" data-room="kitchen" onclick="selectRoom(this,'kitchen','Kitchen')">Kitchen</button>
+      <button class="room-tab" data-room="office" onclick="selectRoom(this,'office','Office')">Office</button>
+      <button class="room-tab" data-room="garage" onclick="selectRoom(this,'garage','Garage')">Garage</button>
+    </div>
+
+    <div class="devices" id="deviceGrid"></div>
+  </div>
+
+  <div class="chat-bar">
+    <div class="chat-input-wrap" onclick="openChatDrawer()">
+      <input class="chat-input" id="chatInput" placeholder="Ask your home anything…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}" onfocus="openChatDrawer()"/>
+      <button class="mic-btn" onclick="event.stopPropagation();openVoice()" title="Voice">🎙</button>
+    </div>
+    <button class="send-btn" onclick="sendChat()">
+      <svg viewBox="0 0 24 24"><path d="M2 21L23 12 2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────
+let HA_URL    = localStorage.getItem('ha_url')      || '';
+let HA_TOKEN  = localStorage.getItem('ha_token')    || '';
+let ANT_KEY   = localStorage.getItem('ant_key')     || '';
+let entities  = {};
+let currentRoom = 'all';
+let notifications = JSON.parse(localStorage.getItem('casa_notifs') || '[]');
+let pollTimer = null;
+let prevStates = {};
+let notifCount = 0;
+
+const ROOM_AREAS = {
+  living_room:['living_room','living room','lounge'],
+  bedroom:    ['bedroom','master bedroom','master_bedroom'],
+  kitchen:    ['kitchen'],
+  office:     ['office','study','home_office'],
+  garage:     ['garage'],
+};
+const DOMAIN_ICONS = {
+  light:'💡',switch:'🔌',climate:'🌡️',media_player:'📺',
+  lock:'🔒',fan:'🌀',cover:'🪟',input_boolean:'⚡',
+};
+const CONTROLLABLE = ['light','switch','climate','media_player','lock','fan','cover','input_boolean'];
+
+// ── HOME ASSISTANT ────────────────────────────────────────
+async function haCall(endpoint, method='GET', body=null) {
+  if (!HA_URL || !HA_TOKEN) return null;
+  try {
+    const r = await fetch(`${HA_URL}/api/${endpoint}`, {
+      method,
+      headers:{'Authorization':`Bearer ${HA_TOKEN}`,'Content-Type':'application/json'},
+      body: body ? JSON.stringify(body) : null,
+    });
+    if (!r.ok) throw new Error(r.status);
+    return method === 'GET' ? r.json() : true;
+  } catch { return null; }
+}
+
+async function fetchStates() {
+  const states = await haCall('states');
+  if (!states) return false;
+  const prev = {...entities};
+  entities = {};
+  for (const s of states) entities[s.entity_id] = s;
+  checkAlerts(prev, entities);
+  updateStats();
+  renderDevices();
+  return true;
+}
+
+function checkAlerts(prev, curr) {
+  for (const [id, e] of Object.entries(curr)) {
+    const domain = id.split('.')[0];
+    const old = prev[id];
+    if (!old) continue;
+    const name = e.attributes?.friendly_name || id;
+
+    // Lock opened
+    if (domain === 'lock' && old.state === 'locked' && e.state === 'unlocked') {
+      pushNotif('warn', `${name} unlocked`, 'A lock was opened', id);
+    }
+    // Door/window opened (binary sensor)
+    if (domain === 'binary_sensor' && e.attributes?.device_class === 'door'
+      && old.state === 'off' && e.state === 'on') {
+      pushNotif('info', `${name} opened`, 'Door or window sensor triggered', id);
+    }
+    // Device went unavailable
+    if (old.state !== 'unavailable' && e.state === 'unavailable') {
+      pushNotif('danger', `${name} offline`, 'Device became unavailable', id);
+    }
+    // Climate high temp
+    if (domain === 'climate') {
+      const temp = e.attributes?.current_temperature;
+      if (temp && temp > 85) pushNotif('warn', `${name} is ${temp}°F`, 'High temperature detected', id);
+    }
+  }
+}
+
+function pushNotif(type, title, desc, tag='') {
+  const key = tag || title;
+  if (notifications.find(n => n.key === key && Date.now() - n.ts < 300000)) return;
+  const n = { type, title, desc, key, ts: Date.now() };
+  notifications.unshift(n);
+  if (notifications.length > 30) notifications.pop();
+  localStorage.setItem('casa_notifs', JSON.stringify(notifications));
+  notifCount++;
+  document.getElementById('notifBtn').classList.add('notif-dot');
+  showAlert(title);
+  // Browser notification if permitted
+  if (Notification.permission === 'granted') {
+    new Notification(`Casa AI: ${title}`, { body: desc, icon: 'icon-192.png' });
+  }
+}
+
+function showAlert(msg) {
+  const b = document.getElementById('alertBanner');
+  document.getElementById('alertText').textContent = msg;
+  b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 5000);
+}
+function dismissAlert() { document.getElementById('alertBanner').classList.remove('show'); }
+
+function updateStats() {
+  const all = Object.values(entities).filter(e => CONTROLLABLE.includes(e.entity_id.split('.')[0]));
+  const on = all.filter(e => e.state === 'on' || e.state === 'unlocked');
+  const climates = Object.values(entities).filter(e => e.entity_id.startsWith('climate.'));
+  const locks = Object.values(entities).filter(e => e.entity_id.startsWith('lock.'));
+  document.getElementById('statDevices').textContent = all.length;
+  document.getElementById('statOn').textContent = on.length;
+  const tempE = climates.find(c => c.attributes?.current_temperature);
+  document.getElementById('statTemp').textContent = tempE ? `${tempE.attributes.current_temperature}°F` : '—';
+  const locked = locks.filter(l => l.state === 'locked').length;
+  document.getElementById('statLocks').textContent = locks.length ? `${locked}/${locks.length} locked` : '—';
+}
+
+async function toggleDevice(entityId, domain, state) {
+  const svc = (state === 'on' || state === 'unlocked') ? 'turn_off' : 'turn_on';
+  await haCall(`services/${domain}/${svc}`, 'POST', { entity_id: entityId });
+  setTimeout(fetchStates, 500);
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function getFiltered() {
+  if (currentRoom === 'all')
+    return Object.values(entities).filter(e => CONTROLLABLE.includes(e.entity_id.split('.')[0]));
+  const areas = ROOM_AREAS[currentRoom] || [];
+  return Object.values(entities).filter(e => {
+    if (!CONTROLLABLE.includes(e.entity_id.split('.')[0])) return false;
+    const areaAttr = (e.attributes?.area || '').toLowerCase();
+    const id = e.entity_id.toLowerCase();
+    return areas.some(a => areaAttr.includes(a) || id.includes(a));
+  });
+}
+
+function renderDevices() {
+  const grid = document.getElementById('deviceGrid');
+  if (!HA_URL || !HA_TOKEN) {
+    grid.innerHTML = `<div class="empty-state"><span class="empty-icon">🏠</span>Tap ⚙️ to connect<br>your Home Assistant</div>`;
+    return;
+  }
+  const list = getFiltered();
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state"><span class="empty-icon">📭</span>No devices found here.<br><small>Assign entities to areas in HA.</small></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(e => {
+    const domain = e.entity_id.split('.')[0];
+    const isOn = e.state === 'on' || e.state === 'unlocked' || (domain==='climate' && e.state!=='off');
+    const isUnavail = e.state === 'unavailable';
+    const icon = DOMAIN_ICONS[domain] || '⚡';
+    const name = e.attributes?.friendly_name || e.entity_id.split('.')[1].replace(/_/g,' ');
+    const bri = e.attributes?.brightness ? Math.round(e.attributes.brightness/2.55) : null;
+    const temp = e.attributes?.current_temperature;
+    const mediaTtl = e.attributes?.media_title;
+
+    let extra = '';
+    if (domain==='light' && isOn && bri!==null)
+      extra = `<div class="d-slider-wrap"><input class="d-slider" type="range" min="0" max="100" value="${bri}" onclick="event.stopPropagation()" oninput="haCall('services/light/turn_on','POST',{entity_id:'${e.entity_id}',brightness:Math.round(this.value*2.55)})"/></div>`;
+    if (domain==='climate' && temp)
+      extra = `<div class="d-extra">${temp}°F${e.attributes?.temperature ? ` → ${e.attributes.temperature}°F` : ''}</div>`;
+    if (domain==='media_player' && mediaTtl)
+      extra = `<div class="d-extra" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${mediaTtl}</div>`;
+
+    return `<div class="device-card ${isOn?'on':''} ${isUnavail?'unavailable':''}"
+      onclick="${isUnavail?'':` toggleDevice('${e.entity_id}','${domain}','${e.state}')`}">
+      <div class="d-header"><div class="d-icon">${icon}</div><div class="d-toggle"></div></div>
+      <div class="d-name">${name}</div>
+      <div class="d-state">${isUnavail?'Unavailable':(isOn?'On':'Off')}</div>
+      ${extra}
+    </div>`;
+  }).join('');
+}
+
+function selectRoom(btn, key, label) {
+  document.querySelectorAll('.room-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentRoom = key;
+  renderDevices();
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────
+function openNotifPanel() {
+  notifCount = 0;
+  document.getElementById('notifBtn').classList.remove('notif-dot');
+  const list = document.getElementById('notifList');
+  if (!notifications.length) {
+    list.innerHTML = '<div class="notif-empty">No alerts yet. Casa AI is watching your home.</div>';
+  } else {
+    list.innerHTML = notifications.map(n => `
+      <div class="notif-item">
+        <div class="notif-color ${n.type}"></div>
+        <div class="notif-body">
+          <div class="notif-title">${n.title}</div>
+          <div class="notif-desc">${n.desc}</div>
+          <div class="notif-time">${timeAgo(n.ts)}</div>
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('notifPanel').classList.add('open');
+}
+function closeNotifPanel(e) {
+  if (!e || !document.getElementById('notifSheet').contains(e.target))
+    document.getElementById('notifPanel').classList.remove('open');
+}
+function clearNotifs() {
+  notifications = [];
+  localStorage.setItem('casa_notifs','[]');
+  document.getElementById('notifList').innerHTML = '<div class="notif-empty">Cleared.</div>';
+}
+function timeAgo(ts) {
+  const s = Math.floor((Date.now()-ts)/1000);
+  if (s<60) return 'Just now';
+  if (s<3600) return `${Math.floor(s/60)}m ago`;
+  return `${Math.floor(s/3600)}h ago`;
+}
+
+// Request browser notification permission
+async function requestNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    await Notification.requestPermission();
+  }
+}
+
+// ── VOICE ─────────────────────────────────────────────────
+let recognition = null;
+let voiceActive = false;
+
+function openVoice() {
+  document.getElementById('voiceOverlay').classList.add('open');
+  startListening();
+}
+function closeVoice() {
+  document.getElementById('voiceOverlay').classList.remove('open');
+  if (recognition) { try { recognition.stop(); } catch {} }
+  voiceActive = false;
+}
+
+function startListening() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('voiceLabel').textContent = 'Voice not supported on this browser';
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  document.getElementById('voiceRing').classList.add('listening');
+  document.getElementById('voiceLabel').textContent = 'Listening…';
+  document.getElementById('voiceTranscript').textContent = '';
+  voiceActive = true;
+
+  recognition.onresult = e => {
+    const transcript = Array.from(e.results).map(r=>r[0].transcript).join('');
+    document.getElementById('voiceTranscript').textContent = transcript;
+    if (e.results[e.results.length-1].isFinal) {
+      document.getElementById('voiceLabel').textContent = 'Processing…';
+      document.getElementById('voiceRing').classList.remove('listening');
+      handleVoiceCommand(transcript);
+    }
+  };
+  recognition.onerror = () => {
+    document.getElementById('voiceLabel').textContent = 'Tap to try again';
+    document.getElementById('voiceRing').classList.remove('listening');
+  };
+  recognition.onend = () => {
+    if (voiceActive) document.getElementById('voiceLabel').textContent = 'Tap to speak again';
+    document.getElementById('voiceRing').classList.remove('listening');
+  };
+  recognition.start();
+}
+
+async function handleVoiceCommand(text) {
+  document.getElementById('voiceLabel').textContent = 'Thinking…';
+  const result = await processCommand(text);
+  speak(result);
+  document.getElementById('voiceLabel').textContent = result;
+  setTimeout(closeVoice, 3000);
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.rate = 1.05; utt.pitch = 1;
+  speechSynthesis.speak(utt);
+}
+
+// ── AI COMMAND PROCESSOR ──────────────────────────────────
+async function processCommand(text) {
+  if (!ANT_KEY) return 'No API key set. Please add your Anthropic key in settings.';
+
+  const entitySummary = Object.values(entities)
+    .filter(e => CONTROLLABLE.includes(e.entity_id.split('.')[0]))
+    .slice(0,60)
+    .map(e => `${e.attributes?.friendly_name||e.entity_id} [${e.entity_id}]: ${e.state}`)
+    .join('\n');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':ANT_KEY,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:500,
+        system:`You are Casa AI, a smart home voice assistant.
+
+Devices:
+${entitySummary||'None loaded.'}
+
+When the user wants to control something, reply with a SHORT spoken confirmation (10 words max) then append:
+ACTION:{"entity_id":"domain.name","service":"domain/turn_on"}
+
+For brightness: ACTION:{"entity_id":"light.x","service":"light/turn_on","extra":{"brightness_pct":80}}
+For temperature: ACTION:{"entity_id":"climate.x","service":"climate/set_temperature","extra":{"temperature":72}}
+
+For status questions, just answer conversationally in 1-2 short sentences. No ACTION needed.`,
+        messages:[{role:'user',content:text}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'Sorry, I could not process that.';
+    const match = reply.match(/ACTION:(\{[^}]+\})/);
+    const spoken = reply.replace(/ACTION:\{[^}]+\}/,'').trim();
+
+    if (match) {
+      try {
+        const a = JSON.parse(match[1]);
+        const [domain, svc] = a.service.split('/');
+        await haCall(`services/${domain}/${svc}`, 'POST', {
+          entity_id: a.entity_id, ...(a.extra||{})
+        });
+        setTimeout(fetchStates, 600);
+      } catch {}
+    }
+    return spoken;
+  } catch {
+    return 'Connection error. Please try again.';
+  }
+}
+
+// ── CHAT ──────────────────────────────────────────────────
+function openChatDrawer() {
+  document.getElementById('chatDrawer').classList.add('open');
+  document.getElementById('chatInput').focus();
+}
+function closeChatDrawer(e) {
+  if (!e || !document.getElementById('chatSheet').contains(e.target))
+    document.getElementById('chatDrawer').classList.remove('open');
+}
+
+function addCMsg(role, text) {
+  const c = document.getElementById('chatMsgs');
+  const d = document.createElement('div');
+  d.className = `cmsg ${role}`;
+  const label = role === 'ai' ? 'AI' : 'Me';
+  d.innerHTML = `<div class="cmsg-av">${label}</div><div class="cmsg-text">${text}</div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+  return d;
+}
+function addThinking() {
+  const c = document.getElementById('chatMsgs');
+  const d = document.createElement('div');
+  d.className = 'cmsg ai';
+  d.innerHTML = `<div class="cmsg-av">AI</div><div class="cmsg-text"><div class="thinking"><div class="dt"></div><div class="dt"></div><div class="dt"></div></div></div>`;
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+  return d;
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  openChatDrawer();
+  addCMsg('user', text);
+  const t = addThinking();
+  const result = await processCommand(text);
+  t.remove();
+  addCMsg('ai', result);
+}
+
+// ── SETTINGS ─────────────────────────────────────────────
+function openModal() { 
+  document.getElementById('haUrl').value = HA_URL;
+  document.getElementById('haToken').value = HA_TOKEN;
+  document.getElementById('apiKey').value = ANT_KEY;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+async function saveSettings() {
+  HA_URL   = document.getElementById('haUrl').value.trim().replace(/\/$/,'');
+  HA_TOKEN = document.getElementById('haToken').value.trim();
+  ANT_KEY  = document.getElementById('apiKey').value.trim();
+  localStorage.setItem('ha_url', HA_URL);
+  localStorage.setItem('ha_token', HA_TOKEN);
+  localStorage.setItem('ant_key', ANT_KEY);
+  closeModal();
+  await connect();
+}
+
+// ── CONNECT ───────────────────────────────────────────────
+async function connect() {
+  const dot = document.getElementById('liveDot');
+  dot.style.background = 'var(--warn)';
+  const ok = await fetchStates();
+  if (ok) {
+    dot.style.background = 'var(--accent2)';
+    document.getElementById('alertBanner').classList.remove('show');
+    addCMsg('ai', `Connected! Found ${Object.values(entities).filter(e=>CONTROLLABLE.includes(e.entity_id.split('.')[0])).length} devices. Try saying or typing "turn off the lights" or "what's on in the kitchen".`);
+    openChatDrawer();
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(fetchStates, 8000);
+    requestNotifPermission();
+  } else {
+    dot.style.background = 'var(--danger)';
+    showAlert('Could not connect to Home Assistant. Check URL and token.');
+  }
+  renderDevices();
+}
+
+// ── PWA ────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// ── INIT ──────────────────────────────────────────────────
+renderDevices();
+if (HA_URL && HA_TOKEN) {
+  connect();
+} else {
+  setTimeout(openModal, 400);
+}
+
+// Add welcome message
+addCMsg('ai', 'Welcome to Casa AI. Tap ⚙️ to connect Home Assistant, or 🎙️ to use voice control.');
+</script>
+</body>
+</html>
